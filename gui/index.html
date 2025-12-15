@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de Documentos</title>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Poppins:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Docx Previewer -->
+    <script src="https://unpkg.com/jszip/dist/jszip.min.js"></script>
+    <script src="https://unpkg.com/docx-preview/dist/docx-preview.min.js"></script>
+</head>
+
+<body>
+
+    <div class="app-container">
+
+        <!-- HEADER -->
+        <div class="header-container">
+            <div class="logo-container" style="position: relative; left: auto; transform: none; margin-left: 20px;">
+                <img src="assets/iconSunat.svg" width="40" alt="Logo">
+            </div>
+            <div style="margin-left: 15px; font-weight: 600; color: var(--text-dark); font-size: 18px;">
+                Generador de Documentos
+            </div>
+            <div style="flex: 1;"></div>
+            <!-- User Profile Placeholder -->
+            <div style="margin-right: 20px; display: flex; align-items: center; gap: 10px;">
+                <div style="text-align: right;">
+                    <div style="font-size: 13px; font-weight: 600;">Admin User</div>
+                    <div style="font-size: 11px; color: var(--text-gray);">Funcionario</div>
+                </div>
+                <div
+                    style="width: 35px; height: 35px; background: #e0e7ff; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--primary-blue);">
+                    <i class="fa-solid fa-user"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- MAIN APP CONTENT (WIZARD) -->
+        <div class="wizard-container">
+
+            <!-- STEP 1: SELECT DOCUMENT -->
+            <div id="step-1" class="wizard-step active">
+                <div class="step-header">
+                    <div class="step-title">¿Qué documento desea generar?</div>
+                    <div class="step-subtitle">Seleccione el tipo de documento para iniciar el proceso</div>
+                </div>
+
+                <div class="doc-grid" id="doc-grid-container">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- STEP 2: SELECT CASE -->
+            <div id="step-2" class="wizard-step">
+                <div class="step-header">
+                    <button class="btn-secondary" onclick="app.goToStep(1)" style="float: left;">
+                        <i class="fa-solid fa-arrow-left"></i> Atrás
+                    </button>
+                    <div class="step-title">Seleccione el tipo de caso</div>
+                    <div class="step-subtitle">Busque por código o nombre del caso específico</div>
+                </div>
+
+                <div class="case-selector">
+                    <div class="case-search">
+                        <input type="text" placeholder="🔍 Buscar caso (ej. 5214, Pago indebido...)"
+                            onkeyup="app.filterCases(this.value)">
+                    </div>
+                    <div class="case-list" id="case-list-container">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- STEP 3: FILL & PREVIEW -->
+            <div id="step-3" class="wizard-step" style="height: 100%;">
+                <div class="step-header"
+                    style="margin-bottom: 15px; display: flex; align-items: center; justify-content: space-between;">
+                    <div style="display: flex; align-items: center; gap: 15px;">
+                        <button class="btn-secondary" onclick="app.goToStep(2)">
+                            <i class="fa-solid fa-arrow-left"></i> Volver
+                        </button>
+                        <div>
+                            <div class="step-title" style="margin: 0; font-size: 20px;">Completar Información</div>
+                            <div class="step-subtitle" id="current-doc-label">Documento: ...</div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn-secondary" onclick="window.print()">🖨️ Imprimir</button>
+                        <button class="btn-primary" onclick="app.downloadPDF()">⬇️ Descargar PDF</button>
+                    </div>
+                </div>
+
+                <div class="workspace">
+                    <!-- LEFT: FORM -->
+                    <div class="form-panel">
+                        <div class="form-content">
+
+                            <!-- General Data -->
+                            <div class="form-section">
+                                <div class="form-section-title"><i class="fa-regular fa-calendar"></i> Datos Generales
+                                </div>
+                                <div class="form-group">
+                                    <label>Ciudad</label>
+                                    <input type="text" id="inp-city" value="Lima" oninput="app.updatePreview()">
+                                </div>
+                                <div class="form-group">
+                                    <label>Fecha de Emisión</label>
+                                    <input type="date" id="inp-date" oninput="app.updatePreview()">
+                                </div>
+                                <div class="form-group">
+                                    <label>Número de Documento</label>
+                                    <input type="text" id="inp-number" value="001-2024-SUNAT"
+                                        oninput="app.updatePreview()">
+                                </div>
+                            </div>
+
+                            <!-- Taxpayer -->
+                            <div class="form-section">
+                                <div class="form-section-title"><i class="fa-solid fa-user-tag"></i> Datos del
+                                    Contribuyente</div>
+                                <div class="form-group">
+                                    <label>Nombre / Razón Social</label>
+                                    <input type="text" id="inp-name" placeholder="Ej. Juan Pérez"
+                                        oninput="app.updatePreview()">
+                                </div>
+                                <div class="form-group">
+                                    <label>RUC</label>
+                                    <input type="text" id="inp-ruc" placeholder="10..." oninput="app.updatePreview()">
+                                </div>
+                                <div class="form-group">
+                                    <label>Domicilio Fiscal</label>
+                                    <textarea id="inp-address" rows="2" placeholder="Av. Principal 123..."
+                                        oninput="app.updatePreview()"></textarea>
+                                </div>
+                            </div>
+
+                            <!-- Case Details -->
+                            <div class="form-section">
+                                <div class="form-section-title"><i class="fa-solid fa-file-lines"></i> Información del
+                                    Caso</div>
+                                <div class="form-group">
+                                    <label>Motivo</label>
+                                    <textarea id="inp-motive" rows="3"
+                                        oninput="app.updatePreview()">Se ha detectado una inconsistencia en el pago realizado el mes anterior.</textarea>
+                                </div>
+                                <div class="form-group">
+                                    <label>Resultado Esperado</label>
+                                    <textarea id="inp-result" rows="2"
+                                        oninput="app.updatePreview()">El contribuyente debe acercarse a subsanar...</textarea>
+                                </div>
+                            </div>
+
+                            <!-- Signature -->
+                            <div class="form-section">
+                                <div class="form-section-title"><i class="fa-solid fa-signature"></i> Firma</div>
+                                <div class="form-group">
+                                    <label>Firmado por:</label>
+                                    <select id="inp-signer" onchange="app.updatePreview()">
+                                        <option value="">-- Seleccione --</option>
+                                        <option value="Juan Pérez|Jefe de Área">Juan Pérez - Jefe de Área</option>
+                                        <option value="María López|Analista Legal">María López - Analista Legal</option>
+                                        <option value="Carlos Ruiz|Supervisor">Carlos Ruiz - Supervisor</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- RIGHT: PREVIEW -->
+                    <div class="preview-panel">
+                        <div class="preview-toolbar">
+                            <div class="preview-status">
+                                <span class="status-dot"></span> Documento actualizado en tiempo real
+                            </div>
+                            <div class="zoom-controls">
+                                <button class="btn-zoom" onclick="app.zoom(-0.1)">-</button>
+                                <span style="font-size:12px;display:flex;align-items:center;"
+                                    id="zoom-level">100%</span>
+                                <button class="btn-zoom" onclick="app.zoom(0.1)">+</button>
+                            </div>
+                        </div>
+
+                        <div class="preview-canvas">
+                            <div id="a4-page" class="a4-sheet">
+
+                                <div class="doc-header-img">
+                                    <img src="assets/iconSunat.svg" width="60" style="opacity: 0.8;">
+                                </div>
+
+                                <div class="doc-date">
+                                    <span id="prev-city">Lima</span>, <span id="prev-date">...</span>
+                                </div>
+
+                                <div class="doc-title-main">
+                                    <span id="prev-type">DOCUMENTO</span> N° <span id="prev-number">...</span>
+                                </div>
+
+                                <div class="doc-body">
+                                    <div class="doc-para">
+                                        <strong>Señor(a):</strong><br>
+                                        <span id="prev-name" style="text-transform: uppercase;">[NOMBRE DEL
+                                            CONTRIBUYENTE]</span><br>
+                                        <strong>RUC:</strong> <span id="prev-ruc">[RUC]</span><br>
+                                        <strong>Domicilio:</strong> <span id="prev-address">[DOMICILIO]</span>
+                                    </div>
+
+                                    <div class="doc-para">
+                                        <strong>Asunto:</strong> <span id="prev-case-name">...</span>
+                                    </div>
+
+                                    <div class="doc-para" id="prev-motive">
+                                        Por medio de la presente se le comunica que... (motivo)
+                                    </div>
+
+                                    <div class="doc-para" id="prev-result">
+                                        (Resultado y acciones a tomar)
+                                    </div>
+                                </div>
+
+                                <div class="doc-signature">
+                                    <div class="sign-box">
+                                        <div class="sign-line"></div>
+                                        <div class="sign-name" id="prev-sign-name"></div>
+                                        <div class="sign-role" id="prev-sign-role"></div>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
